@@ -1,0 +1,95 @@
+% Dissertação de Mestrado — modelo abnTeX2 (OverTex)
+\documentclass[
+  12pt,
+  openright,
+  oneside,
+  a4paper,
+  english,
+  brazil
+]{abntex2}
+
+% ---------- Pacotes ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[brazilian,hyperpageref]{backref}
+\usepackage[alf]{abntex2cite}
+
+% ---------- Dados do trabalho ----------
+\titulo{Título da Dissertação}
+\autor{Nome do Autor}
+\local{Cidade}
+\data{2026}
+\orientador{Prof. Dr. Nome do Orientador}
+\instituicao{%
+  Universidade Exemplo
+  \par
+  Programa de Pós-Graduação em Exemplo}
+\tipotrabalho{Dissertação (Mestrado)}
+\preambulo{Dissertação apresentada ao Programa de Pós-Graduação em Exemplo como requisito parcial para obtenção do título de Mestre.}
+
+\makeatletter
+\hypersetup{
+  pdftitle={\@title},
+  pdfauthor={\@author},
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+\makeatother
+
+\setlength{\parindent}{1.3cm}
+\setlength{\parskip}{0.2cm}
+\makeindex
+
+\begin{document}
+\selectlanguage{brazil}
+\frenchspacing
+
+% ---------- Elementos pré-textuais ----------
+\imprimircapa
+\imprimirfolhaderosto
+
+\begin{resumo}
+Escreva aqui o resumo do trabalho.
+
+\textbf{Palavras-chave}: palavra 1. palavra 2. palavra 3.
+\end{resumo}
+
+\begin{resumo}[Abstract]
+\begin{otherlanguage*}{english}
+Write the abstract here.
+
+\textbf{Keywords}: keyword 1. keyword 2. keyword 3.
+\end{otherlanguage*}
+\end{resumo}
+
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+% ---------- Elementos textuais ----------
+\textual
+
+\input{capitulos/introducao}
+\input{capitulos/referencial}
+\input{capitulos/metodologia}
+\input{capitulos/conclusao}
+
+% ---------- Elementos pós-textuais ----------
+\postextual
+\bibliography{referencias}
+
+\end{document}

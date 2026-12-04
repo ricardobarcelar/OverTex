@@ -1,0 +1,5 @@
+build/bin/
+frontend/wailsjs/
+*.log
+dist/
+*.syso
