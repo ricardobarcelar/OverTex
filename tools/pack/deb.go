@@ -50,8 +50,12 @@ const copyright = `Format: https://www.debian.org/doc/packaging-manuals/copyrigh
 Upstream-Name: OverTex
 
 Files: *
-Copyright: OverTex
-License: proprietária ou a definir pelo autor
+Copyright: 2026 Ricardo Barcelar
+License: PolyForm-Noncommercial-1.0.0
+ Required Notice: Copyright (c) 2026 Ricardo Barcelar (https://github.com/ricardobarcelar/OverTex)
+ .
+ Uso, cópia e modificação permitidos só para fins não comerciais, mantendo
+ este aviso. Termos completos: https://polyformproject.org/licenses/noncommercial/1.0.0
 
 Files: abnt.csl (embutido)
 License: CC-BY-SA-3.0
@@ -100,7 +104,8 @@ Version: %s
 Section: tex
 Priority: optional
 Architecture: %s
-Maintainer: OverTex <overtex@users.noreply.invalid>
+Maintainer: Ricardo Barcelar <overtex@users.noreply.invalid>
+Homepage: https://github.com/ricardobarcelar/OverTex
 Installed-Size: %d
 Depends: %s
 Recommends: %s

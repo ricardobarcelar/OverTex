@@ -1,0 +1,98 @@
+# Publica uma release no GitHub ao enviar uma tag de versão:
+#   git tag -a v0.4.2 -m "OverTex 0.4.2" && git push origin v0.4.2
+# Gera .deb (Ubuntu 22.04/Mint 21 e Ubuntu 24.04/Mint 22) e Windows (instalador + zip).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag já enviada (ex.: v0.4.1)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  linux:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            webkit: libwebkit2gtk-4.0-dev
+            suffix: ubuntu22
+          - os: ubuntu-24.04
+            webkit: libwebkit2gtk-4.1-dev
+            suffix: ubuntu24
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Dependências
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev ${{ matrix.webkit }} pkg-config
+      - name: Testes
+        run: make test
+      - name: Pacote .deb
+        run: |
+          V="${TAG#v}"
+          make deb VERSION="$V"
+          mv "dist/overtex_${V}_amd64.deb" "dist/overtex_${V}_amd64-${{ matrix.suffix }}.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.suffix }}
+          path: dist/*.deb
+
+  windows:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: NSIS (instalador)
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Windows
+        run: make windows VERSION="${TAG#v}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/*-instalador.exe
+            dist/*-portatil.zip
+
+  release:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: OverTex ${{ env.TAG }}
+          files: out/*
+          body: |
+            ## Downloads
+            | Sistema | Arquivo |
+            |---|---|
+            | Windows 10/11 | `OverTex-…-instalador.exe` (ou o `…-portatil.zip`, sem instalar) |
+            | Ubuntu 24.04+ / Linux Mint 22+ | `overtex_…_amd64-ubuntu24.deb` |
+            | Ubuntu 22.04 / Linux Mint 21 | `overtex_…_amd64-ubuntu22.deb` |
+
+            **Linux:** `sudo apt install ./overtex_*.deb` (o apt baixa o LaTeX junto).
+            **Windows:** na 1ª vez, Preferências → Ferramentas → Instalar LaTeX.
+
+            Licença: PolyForm Noncommercial 1.0.0 — uso não comercial, citando o autor.

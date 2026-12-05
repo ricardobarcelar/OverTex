@@ -29,6 +29,11 @@ const leiame = `OverTex — editor LaTeX para quem não é TeXpert
 3. Para exportar para Word, clique em "Instalar" ao lado de Pandoc.
 
 Seus projetos ficam na pasta OverTex do seu usuário (C:\Users\<você>\OverTex).
+
+Licença: PolyForm Noncommercial 1.0.0 — uso, cópia e modificação permitidos
+só para fins não comerciais, mantendo o aviso abaixo.
+Required Notice: Copyright (c) 2026 Ricardo Barcelar (https://github.com/ricardobarcelar/OverTex)
+Termos completos: https://polyformproject.org/licenses/noncommercial/1.0.0
 `
 
 // nsis: instalador por usuário (sem administrador), atalhos e desinstalador.
@@ -90,7 +95,8 @@ func writeSyso(path, ver, arch string) error {
 	vi.SetFileVersion(ver)
 	vi.SetProductVersion(ver)
 	for k, v := range map[string]string{version.ProductName: "OverTex", version.FileDescription: "OverTex — editor LaTeX",
-		version.OriginalFilename: "OverTex.exe", version.InternalName: "overtex"} {
+		version.OriginalFilename: "OverTex.exe", version.InternalName: "overtex",
+		version.LegalCopyright: "Copyright (c) 2026 Ricardo Barcelar — PolyForm Noncommercial 1.0.0"} {
 		if err := vi.Set(0, k, v); err != nil {
 			return err
 		}
