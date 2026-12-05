@@ -84,6 +84,31 @@ func (c *Compiler) lock(dir string) *sync.Mutex {
 	return l
 }
 
+// latexmkRC ensina o latexmk a gerar glossário (glossaries: .glo → .gls,
+// siglas .acn → .acr) e lista de siglas/símbolos (nomencl: .nlo → .nls),
+// como fazem Overleaf e TeXstudio (S32). Arquivos já na pasta de saída.
+const latexmkRC = `add_cus_dep('glo', 'gls', 0, 'overtex_glossaries');
+add_cus_dep('acn', 'acr', 0, 'overtex_glossaries');
+sub overtex_glossaries {
+  my ($base, $dir) = fileparse($_[0]);
+  return system('makeglossaries', '-d', $dir, $base);
+}
+add_cus_dep('nlo', 'nls', 0, 'overtex_nomencl');
+sub overtex_nomencl {
+  return system('makeindex', '-s', 'nomencl.ist', '-o', "$_[0].nls", "$_[0].nlo");
+}
+push @generated_exts, 'glo', 'gls', 'glg', 'acn', 'acr', 'alg', 'nlo', 'nls', 'nlg';
+`
+
+// writeRC grava as regras do OverTex para o latexmk em <saída>/.overtex-latexmkrc.
+func writeRC(outDir string) (string, error) {
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return "", err
+	}
+	p := filepath.Join(outDir, ".overtex-latexmkrc")
+	return p, os.WriteFile(p, []byte(latexmkRC), 0o644)
+}
+
 // Options de uma compilação.
 type Options struct {
 	// Source: outro arquivo (na pasta do principal) compilado no lugar do
@@ -119,6 +144,9 @@ func (c *Compiler) CompileWith(ctx context.Context, dir, mainFile string, opt Op
 	outDir := filepath.Join(dir, BuildDir)
 	base := strings.TrimSuffix(path.Base(mainFile), path.Ext(mainFile))
 	args := []string{flag, "-interaction=nonstopmode", "-file-line-error", "-synctex=1", "-outdir=" + outDir}
+	if rc, err := writeRC(outDir); err == nil {
+		args = append([]string{"-r", rc}, args...)
+	}
 	if opt.Force {
 		args = append(args, "-g")
 	}

@@ -160,6 +160,15 @@ func fileStack(lines []string) []string {
 		for k := start; k <= end; k++ {
 			at[k] = top()
 		}
+		if strings.HasPrefix(l, "Overfull \\hbox") || strings.HasPrefix(l, "Underfull \\hbox") {
+			// depois vem o texto da linha diagramada (ex.: "([][]DEPOI-"), cujos
+			// parênteses não são arquivos: pula até a linha em branco
+			for end++; end < len(lines) && strings.TrimSpace(lines[end]) != ""; end++ {
+				at[end] = top()
+			}
+			i = end
+			continue
+		}
 		for j := 0; j < len(l); j++ {
 			switch l[j] {
 			case '(':
@@ -214,15 +223,16 @@ func cleanPath(p string) string {
 }
 
 // missingProgRe: programa que o latexmk tentou rodar e não existe
-// (Linux/macOS: "sh: 1: biber: not found"; Windows: "'biber' is not recognized").
-var missingProgRe = regexp.MustCompile(`(?m)(?:^sh: (?:\d+: )?([\w.-]+): (?:command )?not found|^'([\w.-]+)' is not recognized as an internal or external command)`)
+// (Linux/macOS: "sh: 1: biber: not found"; Windows: "'biber' is not recognized";
+// regra do OverTex, S32: `Can't exec "makeglossaries"`).
+var missingProgRe = regexp.MustCompile(`(?m)(?:^sh: (?:\d+: )?([\w.-]+): (?:command )?not found|^'([\w.-]+)' is not recognized as an internal or external command|^Can't exec "([\w.-]+)")`)
 
 // MissingPrograms lê a saída do latexmk e devolve um erro por programa faltando.
 func MissingPrograms(out string) []Issue {
 	var is []Issue
 	seen := map[string]bool{}
 	for _, m := range missingProgRe.FindAllStringSubmatch(out, -1) {
-		p := strings.TrimSuffix(m[1]+m[2], ".exe")
+		p := strings.TrimSuffix(m[1]+m[2]+m[3], ".exe")
 		if !seen[p] {
 			seen[p] = true
 			is = append(is, Issue{Severity: "error", Message: "Program not found: " + p})

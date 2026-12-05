@@ -1,8 +1,8 @@
 // Comando pack gera os instaladores do OverTex (S28), só com Go:
 //
 //	go run ./tools/pack icon                      # assets/icon.png (ícone da janela)
-//	go run ./tools/pack deb -bin build/bin/overtex -version 0.4.0 [-webkit41]
-//	go run ./tools/pack windows -version 0.4.0
+//	go run ./tools/pack deb -bin build/bin/overtex -version 0.4.1 [-webkit41]
+//	go run ./tools/pack windows -version 0.4.1
 //
 // Saída em dist/.
 package main
@@ -20,7 +20,7 @@ func main() {
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
-	version := fs.String("version", "0.4.0", "versão do pacote")
+	version := fs.String("version", "0.4.1", "versão do pacote")
 	out := fs.String("out", "dist", "pasta de saída")
 	bin := fs.String("bin", "build/bin/overtex", "binário Linux (deb)")
 	webkit41 := fs.Bool("webkit41", false, "binário usa webkit2gtk-4.1 (deb)")

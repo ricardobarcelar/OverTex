@@ -4,7 +4,7 @@ export PATH := $(HOME)/.local/go/bin:$(PATH)
 # Ubuntu 24.04+/Mint 22+ só têm webkit2gtk-4.1
 TAGS := desktop,production$(shell pkg-config --exists webkit2gtk-4.0 || echo ,webkit2_41)
 
-VERSION ?= 0.4.0
+VERSION ?= 0.4.1
 
 .PHONY: test e2e check web build run vendor deb windows icon
 

@@ -23,6 +23,7 @@ func TestS31_CA4_InstalarIdiomaFaltando(t *testing.T) {
 	}
 	page := newPage(t)
 	createProject(t, page, "artigo")
+	waitEditor(t, page, `\usepackage[brazil]{babel}`)
 	_, err := page.Evaluate(`() => {
 		const v = window.overtexEditor, s = v.state.doc.toString(), a = '\\usepackage[brazil]{babel}', i = s.indexOf(a);
 		v.dispatch({ changes: { from: i, to: i + a.length, insert: '\\usepackage[italian,brazil]{babel}' } });

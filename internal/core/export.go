@@ -7,6 +7,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -43,8 +45,14 @@ func (s *Service) ExportWord(project string) (string, error) {
 	workDir := filepath.Join(dir, filepath.FromSlash(path.Dir(mainFile)))
 	args := []string{path.Base(mainFile), "-f", "latex", "-t", "docx", "-o", out,
 		"--resource-path=" + strings.Join([]string{workDir, dir}, string(os.PathListSeparator))}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
 	if bibs, err := s.filesByExt(project, ".bib"); err == nil && len(bibs) > 0 {
-		args = append(args, "--citeproc")
+		cite, err := s.citeprocArgs(ctx)
+		if err != nil {
+			return "", err
+		}
+		args = append(args, cite...)
 		for _, b := range bibs {
 			args = append(args, "--bibliography", filepath.Join(dir, filepath.FromSlash(b)))
 		}
@@ -57,8 +65,6 @@ func (s *Service) ExportWord(project string) (string, error) {
 	if latex.DocLanguage(src) == "pt-BR" {
 		args = append(args, "-M", "lang=pt-BR")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
 	cmd, err := s.Tools.Command(ctx, "pandoc", args...)
 	if err != nil {
 		return "", ErrNoPandoc
@@ -68,6 +74,33 @@ func (s *Service) ExportWord(project string) (string, error) {
 		return "", fmt.Errorf("falha ao exportar para Word: %v\n%s", err, tailText(string(b), 600))
 	}
 	return rel, nil
+}
+
+// pandocVersionRe: "pandoc 2.9.2.1" (1ª linha de pandoc --version).
+var pandocVersionRe = regexp.MustCompile(`(?m)^pandoc(?:\.exe)? (\d+)\.(\d+)`)
+
+// citeprocArgs: pandoc 2.11+ tem --citeproc; antes era o filtro
+// pandoc-citeproc (ex.: Ubuntu 22.04 traz o 2.9). Sem os dois, pede o pandoc
+// atual (a mensagem casa com "falta o pandoc" e a interface oferece instalar).
+func (s *Service) citeprocArgs(ctx context.Context) ([]string, error) {
+	cmd, err := s.Tools.Command(ctx, "pandoc", "--version")
+	if err != nil {
+		return nil, ErrNoPandoc
+	}
+	b, _ := cmd.Output()
+	m := pandocVersionRe.FindStringSubmatch(string(b))
+	if m == nil {
+		return []string{"--citeproc"}, nil // versão desconhecida: supõe atual
+	}
+	major, _ := strconv.Atoi(m[1])
+	minor, _ := strconv.Atoi(m[2])
+	if major > 2 || major == 2 && minor >= 11 {
+		return []string{"--citeproc"}, nil
+	}
+	if _, err := s.Tools.LookPath("pandoc-citeproc"); err == nil {
+		return []string{"--filter", "pandoc-citeproc"}, nil
+	}
+	return nil, fmt.Errorf("O pandoc instalado (%s.%s) é antigo para as citações: para exportar para Word falta o pandoc atual. Clique em Instalar", m[1], m[2])
 }
 
 // ProjectFilePath: caminho absoluto de um arquivo gerado (build/...) e o nome

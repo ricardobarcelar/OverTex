@@ -184,6 +184,23 @@ func TestParseLogArquivoDoAviso(t *testing.T) {
 	}
 }
 
+// O texto de um "Underfull \\hbox" pode ter "(" solto: não é arquivo.
+func TestParseLogParentesesNaCaixa(t *testing.T) {
+	log := "(./thesis.tex\n(./tex/citacoes.tex\n" +
+		"Underfull \\hbox (badness 10000) in paragraph at lines 66--68\n" +
+		"[]\\TU/lmr/m/n/10.95 Depois, ... que prefiro ([][]DEPOI-\n []\n\n" +
+		"LaTeX Warning: Reference `sec-x' on page 8 undefined on input line 119.\n"
+	for _, is := range ParseLog(log) {
+		if strings.Contains(is.Message, "sec-x") {
+			if is.File != "tex/citacoes.tex" || is.Line != 119 {
+				t.Fatalf("%+v", is)
+			}
+			return
+		}
+	}
+	t.Fatal("aviso sec-x não encontrado")
+}
+
 func TestS31_CA2_ProgramaFaltando(t *testing.T) {
 	out := "Running 'biber  \"m.bcf\"'\nsh: 1: biber: not found\nsh: 1: biber: not found\n'xelatex' is not recognized as an internal or external command,\n"
 	is := MissingPrograms(out)

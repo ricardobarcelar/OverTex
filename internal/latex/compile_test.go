@@ -62,3 +62,57 @@ func TestS04_CA6_CompilaComXelatex(t *testing.T) {
 		t.Fatalf("%+v", r.Message+" "+r.Engine)
 	}
 }
+
+// pdfText extrai o texto do PDF (pula se não houver pdftotext).
+func pdfText(t *testing.T, pdf string) string {
+	t.Helper()
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext não instalado")
+	}
+	b, err := exec.Command("pdftotext", pdf, "-").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestS32_CA1_Glossario(t *testing.T) {
+	needLatex(t, "pdflatex", "makeglossaries")
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"main.tex": "\\documentclass{article}\n\\usepackage{glossaries}\n\\makeglossaries\n" +
+			"\\newglossaryentry{wysiwyg}{name=WYSIWYG,description={what you see is what you get}}\n" +
+			"\\begin{document}\nTexto \\gls{wysiwyg}.\n\\printglossaries\n\\end{document}\n",
+	})
+	r := NewCompiler().Compile(context.Background(), dir, "main.tex")
+	if !r.OK {
+		t.Fatalf("%s\n%s", r.Message, r.Log)
+	}
+	if txt := pdfText(t, filepath.Join(dir, r.PDF)); !strings.Contains(txt, "what you see is what you get") {
+		t.Errorf("glossário não saiu no PDF:\n%s", txt)
+	}
+}
+
+func TestS32_CA2_ListaDeSiglas(t *testing.T) {
+	needLatex(t, "pdflatex", "makeindex")
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"main.tex": "\\documentclass{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage{nomencl}\n\\makenomenclature\n" +
+			"\\begin{document}\nA ABNT\\nomenclature{ABNT}{Associacao Brasileira de Normas Tecnicas}.\n\\printnomenclature\n\\end{document}\n",
+	})
+	r := NewCompiler().Compile(context.Background(), dir, "main.tex")
+	if !r.OK {
+		t.Fatalf("%s\n%s", r.Message, r.Log)
+	}
+	if txt := pdfText(t, filepath.Join(dir, r.PDF)); !strings.Contains(txt, "Associacao Brasileira de Normas Tecnicas") {
+		t.Errorf("lista de siglas não saiu no PDF:\n%s", txt)
+	}
+}
+
+func TestS32_CA3_GeradorFaltando(t *testing.T) {
+	out := "Latexmk: applying rule 'cusdep glo gls main'...\nCan't exec \"makeglossaries\": No such file or directory at /usr/bin/latexmk line 1.\n"
+	is := MissingPrograms(out)
+	if len(is) != 1 || !strings.Contains(is[0].Message, "makeglossaries") {
+		t.Fatalf("%+v", is)
+	}
+}
