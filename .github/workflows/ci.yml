@@ -1,0 +1,29 @@
+# Testa cada Pull Request e cada envio ao main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Dependências
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev pkg-config
+      - name: Formatação (gofmt)
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Testes
+        run: make test
+      - name: Compila app desktop
+        run: make build
+      - name: Compila Windows
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags desktop,production -o /dev/null .

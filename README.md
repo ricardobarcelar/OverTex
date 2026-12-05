@@ -12,6 +12,8 @@ Versões prontas em **[Releases](https://github.com/ricardobarcelar/OverTex/rele
 No Linux: `sudo apt install ./overtex_*.deb` (o apt baixa o LaTeX junto).
 
 ## Desenvolvimento
+Quer contribuir? Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Só Go — sem npm/Node.
 
 ### Rodar
