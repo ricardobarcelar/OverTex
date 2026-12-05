@@ -1,5 +1,6 @@
+# Build e pacotes
 build/bin/
 frontend/wailsjs/
-*.log
 dist/
 *.syso
+*.log
